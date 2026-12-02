@@ -1,4 +1,11 @@
 # Copiar a db.properties (junto al .jar). Las variables de entorno DB_URL/DB_USER/DB_PASSWORD tienen prioridad.
+# db.properties NO se sube a git (está en .gitignore): ahí va la contraseña real.
 db.url=jdbc:mysql://192.168.0.10:3306/lalcec_db?useSSL=false&serverTimezone=America/Argentina/Buenos_Aires&useUnicode=true&characterEncoding=UTF-8
 db.user=lalcec
 db.password=CAMBIAR
+
+# Opcional (v1.1): cantidad máxima de conexiones del pool de este equipo (por defecto 3).
+#db.pool.max=3
+
+# La aplicación ya agrega por su cuenta connectTimeout=5000, socketTimeout=30000 y tcpKeepAlive=true.
+# Si se escriben en db.url, gana el valor de la URL.

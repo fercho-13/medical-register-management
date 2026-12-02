@@ -19,8 +19,8 @@ public class PacienteDAO {
         String t = texto == null ? "" : texto.trim();
         String sql = SELECT + (t.isEmpty() ? "" : "WHERE p.dni LIKE ? OR p.apellido LIKE ? OR pa.numero_hc = ? ")
                 + "ORDER BY p.apellido, p.nombre LIMIT 200";
-        Connection c = ConexionDB.getInstance().getConnection();
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
+        try (Connection c = ConexionDB.getInstance().getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
             if (!t.isEmpty()) {
                 String like = escapeLike(t) + "%"; // prefijo: usa los índices
                 ps.setString(1, like);
@@ -36,8 +36,8 @@ public class PacienteDAO {
     }
 
     public Paciente buscarPorId(int id) throws SQLException {
-        Connection c = ConexionDB.getInstance().getConnection();
-        try (PreparedStatement ps = c.prepareStatement(SELECT + "WHERE p.id_persona = ?")) {
+        try (Connection c = ConexionDB.getInstance().getConnection();
+             PreparedStatement ps = c.prepareStatement(SELECT + "WHERE p.id_persona = ?")) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? map(rs) : null;
@@ -47,10 +47,7 @@ public class PacienteDAO {
 
     /** Inserta en personas y pacientes en una sola transacción. */
     public void insertar(Paciente p) throws SQLException {
-        Connection c = ConexionDB.getInstance().getConnection();
-        boolean prev = c.getAutoCommit();
-        c.setAutoCommit(false);
-        try {
+        Transaccion.ejecutar(c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT INTO personas (dni, nombre, apellido, fecha_nacimiento, sexo, direccion, telefono) "
                     + "VALUES (?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
@@ -69,20 +66,12 @@ public class PacienteDAO {
                 ps.setInt(11, p.getId());
                 ps.executeUpdate();
             }
-            c.commit();
-        } catch (SQLException | RuntimeException e) {
-            c.rollback();
-            throw e;
-        } finally {
-            c.setAutoCommit(prev);
-        }
+            return null;
+        });
     }
 
     public void actualizar(Paciente p) throws SQLException {
-        Connection c = ConexionDB.getInstance().getConnection();
-        boolean prev = c.getAutoCommit();
-        c.setAutoCommit(false);
-        try {
+        Transaccion.ejecutar(c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "UPDATE personas SET dni=?, nombre=?, apellido=?, fecha_nacimiento=?, sexo=?, direccion=?, telefono=? "
                     + "WHERE id_persona=?")) {
@@ -98,19 +87,14 @@ public class PacienteDAO {
                 ps.setInt(11, p.getId());
                 ps.executeUpdate();
             }
-            c.commit();
-        } catch (SQLException | RuntimeException e) {
-            c.rollback();
-            throw e;
-        } finally {
-            c.setAutoCommit(prev);
-        }
+            return null;
+        });
     }
 
     /** Borra la persona; ON DELETE CASCADE elimina paciente, antecedentes y consultas. */
     public void eliminar(int id) throws SQLException {
-        Connection c = ConexionDB.getInstance().getConnection();
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM personas WHERE id_persona=?")) {
+        try (Connection c = ConexionDB.getInstance().getConnection();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM personas WHERE id_persona=?")) {
             ps.setInt(1, id);
             ps.executeUpdate();
         }

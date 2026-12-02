@@ -81,7 +81,7 @@ public class PacienteDialog extends JDialog {
 
     private void cargarObrasSociales() {
         obraSocial.addItem("(ninguna)");
-        Async.run(this, () -> new MaestrosDAO().listarObrasSociales(), (List<ObraSocial> list) -> {
+        Async.cargar(this, () -> new MaestrosDAO().listarObrasSociales(), (List<ObraSocial> list) -> {
             for (ObraSocial o : list) {
                 obraSocial.addItem(o);
                 if (paciente.getObraSocialId() != null && paciente.getObraSocialId() == o.getId()) obraSocial.setSelectedItem(o);

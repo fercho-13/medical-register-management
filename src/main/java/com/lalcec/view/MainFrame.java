@@ -3,6 +3,7 @@ package com.lalcec.view;
 import com.lalcec.controller.Async;
 import com.lalcec.dao.PacienteDAO;
 import com.lalcec.model.Paciente;
+import com.lalcec.util.Version;
 
 import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
@@ -19,7 +20,7 @@ public class MainFrame extends JFrame {
     private final JTextField busqueda = new JTextField(24);
 
     public MainFrame() {
-        super("LALCEC — Gestión clínica");
+        super("LALCEC — Gestión clínica v" + Version.NUMERO);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         JButton buscar = new JButton("Buscar");
@@ -53,7 +54,7 @@ public class MainFrame extends JFrame {
     }
 
     private void buscar() {
-        Async.run(this, () -> dao.buscar(busqueda.getText()), tableModel::setData);
+        Async.cargar(this, () -> dao.buscar(busqueda.getText()), tableModel::setData);
     }
 
     private Paciente seleccionado() {
