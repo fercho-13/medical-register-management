@@ -8,8 +8,9 @@ Java 8 + Swing + MySQL 5.7 (JDBC, Connector/J 5.1.49), arquitectura cliente-serv
 - `sql/vaciar_base_de_datos.sql` – borra TODOS los datos de todas las tablas y reinicia los contadores (solo desarrollo).
 - `sql/datos_equipo_medico.sql` – carga el equipo médico de LALCEC (según la imagen oficial) y pacientes ficticios de prueba.
 - `com.lalcec.model` – POJOs (`Persona`, `Paciente`, `Consulta`, `ConsultaGinecologia`, ...).
-- `com.lalcec.dao` – `ConexionDB` (singleton), `PacienteDAO`, `ConsultaDAO` (transacción manual con clave primaria compartida), `MaestrosDAO`.
-- `com.lalcec.controller.Async` – ejecuta las consultas a la BD en `SwingWorker`.
+- `com.lalcec.dao` – `ConexionDB` (pool de conexiones HikariCP), `Transaccion` (commit/rollback), `PacienteDAO`, `ConsultaDAO` (transacción con clave primaria compartida), `MaestrosDAO`.
+- `com.lalcec.controller.Async` – ejecuta las consultas a la BD en `SwingWorker` y muestra los errores de forma comprensible.
+- `com.lalcec.util` – `MensajesError` (traduce errores técnicos), `Registro` (archivo de log), `Version`.
 - `com.lalcec.view` – ventanas Swing: búsqueda, alta/edición de pacientes, historia clínica y nueva consulta.
 
 ## Puesta en marcha
@@ -22,6 +23,20 @@ Java 8 + Swing + MySQL 5.7 (JDBC, Connector/J 5.1.49), arquitectura cliente-serv
 mvn package
 java -jar target/myapp.jar
 ```
+
+## Novedades de la v1.1 (estabilización)
+- **Pool de conexiones** (HikariCP 4.0.3, la última versión para Java 8): cada operación usa su propia conexión y la
+  devuelve al terminar. Reemplaza a la conexión única compartida entre hilos de la v1.0.
+- **Reconexión automática:** si el servidor se reinicia o se corta la red, el programa vuelve a conectarse solo
+  cuando el servidor está disponible. Al buscar o listar sin conexión aparece un aviso con el botón **Reintentar**.
+- **Mensajes claros:** DNI repetido, servidor apagado, usuario/clave incorrectos, base inexistente, falta de permisos,
+  dato demasiado largo o borrado bloqueado por datos asociados. El detalle técnico va al log, no a la pantalla.
+- **Archivo de log:** carpeta `logs/` junto a `db.properties` (`lalcec-0.log` es el más nuevo; 5 archivos de 1 MB
+  como máximo). Registra el inicio (versión, Java, 32/64 bits, sistema operativo) y los errores. No guarda contraseñas.
+- **Timeouts de red:** `connectTimeout=5000`, `socketTimeout=30000` y `tcpKeepAlive=true`. Sin servidor, una operación
+  avisa en ~1 s (servidor apagado) o como máximo ~8 s (red cortada).
+- **Hora del servidor:** la fecha y hora de cada consulta la pone MySQL con `NOW()`, no el reloj de la PC cliente.
+  Por eso **la PC servidor debe tener bien la fecha, la hora y la zona horaria (Argentina)**.
 
 ## Pendiente (según el documento del proyecto)
 Gestión de turnos (Fase 2), carga de médicos/obras sociales desde la UI, y edición de `antecedentes_ginecologicos`.

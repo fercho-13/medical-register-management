@@ -6,7 +6,7 @@
 
     <groupId>com.lalcec</groupId>
     <artifactId>lalcec</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.1</version>
 
     <properties>
         <maven.compiler.source>8</maven.compiler.source>
@@ -19,6 +19,24 @@
             <groupId>mysql</groupId>
             <artifactId>mysql-connector-java</artifactId>
             <version>5.1.49</version>
+        </dependency>
+        <!-- Pool de conexiones chico. 4.0.3 es la última versión compatible con Java 8. -->
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>4.0.3</version>
+        </dependency>
+        <!-- HikariCP 4.0.3 escribe sus mensajes con SLF4J 2 (pide 2.0.0-alpha1; se fija una versión estable,
+             compatible con Java 8). slf4j-jdk14 los manda a java.util.logging, o sea, al archivo de log. -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>2.0.17</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-jdk14</artifactId>
+            <version>2.0.17</version>
         </dependency>
     </dependencies>
 

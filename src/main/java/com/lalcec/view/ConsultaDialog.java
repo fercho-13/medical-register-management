@@ -7,7 +7,6 @@ import com.lalcec.model.*;
 
 import javax.swing.*;
 import java.awt.*;
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +60,7 @@ public class ConsultaDialog extends JDialog {
         setSize(760, 480);
         setLocationRelativeTo(owner);
 
-        Async.run(this, () -> new MaestrosDAO().listarMedicoEspecialidades(), (List<MedicoEspecialidad> l) -> {
+        Async.cargar(this, () -> new MaestrosDAO().listarMedicoEspecialidades(), (List<MedicoEspecialidad> l) -> {
             if (l.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "No hay médicos con especialidad cargados en la base de datos.");
             }
@@ -127,7 +126,7 @@ public class ConsultaDialog extends JDialog {
         Consulta c = new Consulta();
         c.setPacienteId(paciente.getId());
         c.setMedicoEspId(me.getId());
-        c.setFechaHora(LocalDateTime.now());
+        // La fecha y hora las asigna el servidor al guardar (NOW()), no el reloj de esta PC.
         c.setMotivo(Fechas.nullIfEmpty(motivo.getText()));
         c.setObservaciones(Fechas.nullIfEmpty(observaciones.getText()));
 

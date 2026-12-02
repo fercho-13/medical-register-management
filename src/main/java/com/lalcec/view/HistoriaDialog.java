@@ -63,7 +63,7 @@ public class HistoriaDialog extends JDialog {
     }
 
     private void cargar() {
-        Async.run(this, () -> new ConsultaDAO().listarPorPaciente(paciente.getId()), (List<Consulta> l) -> {
+        Async.cargar(this, () -> new ConsultaDAO().listarPorPaciente(paciente.getId()), (List<Consulta> l) -> {
             model.clear();
             for (Consulta c : l) model.addElement(c);
             if (!l.isEmpty()) lista.setSelectedIndex(0); else detalle.setText("Sin consultas registradas.");
