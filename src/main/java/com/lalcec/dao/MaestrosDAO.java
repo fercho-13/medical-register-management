@@ -11,8 +11,8 @@ import java.util.List;
 public class MaestrosDAO {
     public List<ObraSocial> listarObrasSociales() throws SQLException {
         List<ObraSocial> out = new ArrayList<>();
-        Connection c = ConexionDB.getInstance().getConnection();
-        try (Statement st = c.createStatement();
+        try (Connection c = ConexionDB.getInstance().getConnection();
+             Statement st = c.createStatement();
              ResultSet rs = st.executeQuery("SELECT id_obrasocial, nombre FROM obras_sociales ORDER BY nombre")) {
             while (rs.next()) out.add(new ObraSocial(rs.getInt(1), rs.getString(2)));
         }
@@ -27,8 +27,8 @@ public class MaestrosDAO {
                 + "JOIN personas p ON p.id_persona = m.id_medico "
                 + "JOIN especialidades e ON e.id_especialidad = me.fk_especialidad "
                 + "ORDER BY p.apellido, p.nombre, e.nombre";
-        Connection c = ConexionDB.getInstance().getConnection();
-        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+        try (Connection c = ConexionDB.getInstance().getConnection();
+             Statement st = c.createStatement(); ResultSet rs = st.executeQuery(sql)) {
             while (rs.next()) {
                 out.add(new MedicoEspecialidad(rs.getInt(1), rs.getString(2) + ", " + rs.getString(3), rs.getString(4)));
             }

@@ -10,38 +10,40 @@ import java.util.List;
 public class ConsultaDAO {
 
     /**
-     * Inserta una consulta. Si trae detalle ginecológico, lo hace en una transacción manual:
+     * Inserta una consulta. Si trae detalle ginecológico, lo hace en la misma transacción:
      * el id generado en `consultas` se reutiliza como PK/FK de `consultas_ginecologia`.
+     *
+     * La fecha y hora la pone el SERVIDOR con NOW() (no el reloj de la PC cliente, que puede estar mal):
+     * así todas las consultas quedan con la misma referencia horaria. Al terminar, cons.getFechaHora()
+     * tiene el valor que guardó el servidor.
      */
     public void insertar(Consulta cons) throws SQLException {
-        Connection c = ConexionDB.getInstance().getConnection();
-        boolean prev = c.getAutoCommit();
-        c.setAutoCommit(false);                                     // 1
-        try {
-            try (PreparedStatement ps = c.prepareStatement(          // 2
-                    "INSERT INTO consultas (fk_paciente, fk_medico_esp, fecha_hora, motivo, observaciones) VALUES (?,?,?,?,?)",
+        Transaccion.ejecutar(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "INSERT INTO consultas (fk_paciente, fk_medico_esp, fecha_hora, motivo, observaciones) "
+                    + "VALUES (?,?,NOW(),?,?)",
                     Statement.RETURN_GENERATED_KEYS)) {
                 ps.setInt(1, cons.getPacienteId());
                 ps.setInt(2, cons.getMedicoEspId());
-                ps.setTimestamp(3, Timestamp.valueOf(cons.getFechaHora()));
-                ps.setString(4, cons.getMotivo());
-                ps.setString(5, cons.getObservaciones());
+                ps.setString(3, cons.getMotivo());
+                ps.setString(4, cons.getObservaciones());
                 ps.executeUpdate();
                 try (ResultSet k = ps.getGeneratedKeys()) {
                     if (!k.next()) throw new SQLException("No se generó id_consulta");
                     cons.setId(k.getInt(1));
                 }
             }
-            if (cons.getGinecologia() != null) {                     // 3
+            if (cons.getGinecologia() != null) {
                 insertarGinecologia(c, cons.getId(), cons.getGinecologia());
             }
-            c.commit();
-        } catch (SQLException | RuntimeException e) {
-            c.rollback();
-            throw e;
-        } finally {
-            c.setAutoCommit(prev);
-        }
+            try (PreparedStatement ps = c.prepareStatement("SELECT fecha_hora FROM consultas WHERE id_consulta = ?")) {
+                ps.setInt(1, cons.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) cons.setFechaHora(rs.getTimestamp(1).toLocalDateTime());
+                }
+            }
+            return null;
+        });
     }
 
     private void insertarGinecologia(Connection c, int id, ConsultaGinecologia g) throws SQLException {
@@ -81,9 +83,9 @@ public class ConsultaDAO {
                 + "JOIN personas pm ON pm.id_persona = me.fk_medico "
                 + "JOIN especialidades e ON e.id_especialidad = me.fk_especialidad "
                 + "LEFT JOIN consultas_ginecologia g ON g.id_consulta_gin = c.id_consulta "
-                + "WHERE c.fk_paciente = ? ORDER BY c.fecha_hora DESC";
-        Connection conn = ConexionDB.getInstance().getConnection();
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                + "WHERE c.fk_paciente = ? ORDER BY c.fecha_hora DESC, c.id_consulta DESC";
+        try (Connection conn = ConexionDB.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, pacienteId);
             try (ResultSet rs = ps.executeQuery()) {
                 List<Consulta> out = new ArrayList<>();
