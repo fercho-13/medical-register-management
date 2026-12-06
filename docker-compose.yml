@@ -27,7 +27,7 @@ services:
       DB_URL: jdbc:mysql://mysql57:3306/mydb?useSSL=false&serverTimezone=UTC
       DB_USER: root
       DB_PASSWORD: "%Fermin1234SQL"
-    command: java -jar target/myapp.jar
+    #command: java -jar target/myapp.jar
     depends_on:
       mysql57:
         condition: service_healthy
