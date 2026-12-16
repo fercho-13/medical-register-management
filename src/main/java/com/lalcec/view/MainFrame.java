@@ -1,6 +1,7 @@
 package com.lalcec.view;
 
 import com.lalcec.controller.Async;
+import com.lalcec.dao.ConexionDB;
 import com.lalcec.dao.PacienteDAO;
 import com.lalcec.model.Paciente;
 import com.lalcec.util.Version;
@@ -22,6 +23,14 @@ public class MainFrame extends JFrame {
     public MainFrame() {
         super("LALCEC — Gestión clínica v" + Version.NUMERO);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+
+        JMenuBar menu = new JMenuBar();
+        JMenu mConfig = new JMenu("Configuración");
+        JMenuItem conexion = new JMenuItem("Conexión con el servidor…");
+        conexion.addActionListener(e -> cambiarConexion());
+        mConfig.add(conexion);
+        menu.add(mConfig);
+        setJMenuBar(menu);
 
         JButton buscar = new JButton("Buscar");
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -51,6 +60,16 @@ public class MainFrame extends JFrame {
         setSize(820, 480);
         setLocationRelativeTo(null);
         buscar();
+    }
+
+    /** Abre la pantalla de servidor/cliente; si se guardan cambios, reconecta con los datos nuevos. */
+    private void cambiarConexion() {
+        ConfiguracionDialog d = new ConfiguracionDialog(this, false);
+        d.setVisible(true);
+        if (d.isGuardado()) {
+            ConexionDB.getInstance().recargarConfiguracion();
+            buscar();
+        }
     }
 
     private void buscar() {

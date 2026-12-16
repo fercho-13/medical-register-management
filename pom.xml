@@ -67,4 +67,65 @@
             </plugin>
         </plugins>
     </build>
+    <!-- Perfil "instalador": además del jar, genera target/LALCEC.exe con Launch4j.
+         Uso: mvn -P instalador package   (lo corre el workflow de GitHub Actions; ver instalador/LEEME.md).
+         El .exe busca primero una carpeta "jre" junto a él (Java 8 de 32 bits que copia el instalador)
+         y, si no está, un Java 8 instalado en la PC. -->
+    <profiles>
+        <profile>
+            <id>instalador</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.akathist.maven.plugins.launch4j</groupId>
+                        <artifactId>launch4j-maven-plugin</artifactId>
+                        <version>2.7.0</version>
+                        <executions>
+                            <execution>
+                                <id>exe</id>
+                                <phase>package</phase>
+                                <goals><goal>launch4j</goal></goals>
+                                <configuration>
+                                    <headerType>gui</headerType>
+                                    <jar>${project.build.directory}/myapp.jar</jar>
+                                    <outfile>${project.build.directory}/LALCEC.exe</outfile>
+                                    <errTitle>LALCEC</errTitle>
+                                    <chdir>.</chdir>
+                                    <stayAlive>false</stayAlive>
+                                    <restartOnCrash>false</restartOnCrash>
+                                    <jre>
+                                        <path>jre;%JAVA_HOME%;%PATH%</path>
+                                        <requiresJdk>false</requiresJdk>
+                                        <requires64Bit>false</requires64Bit>
+                                        <minVersion>1.8.0</minVersion>
+                                        <!-- PCs de 2 GB: se limita la memoria de la aplicación -->
+                                        <maxHeapSize>256</maxHeapSize>
+                                        <opts>
+                                            <opt>-Dfile.encoding=UTF-8</opt>
+                                        </opts>
+                                    </jre>
+                                    <versionInfo>
+                                        <fileVersion>1.1.0.0</fileVersion>
+                                        <txtFileVersion>${project.version}</txtFileVersion>
+                                        <fileDescription>LALCEC - Gestion clinica</fileDescription>
+                                        <copyright>LALCEC Olavarria</copyright>
+                                        <productVersion>1.1.0.0</productVersion>
+                                        <txtProductVersion>${project.version}</txtProductVersion>
+                                        <productName>LALCEC</productName>
+                                        <internalName>LALCEC</internalName>
+                                        <originalFilename>LALCEC.exe</originalFilename>
+                                    </versionInfo>
+                                    <messages>
+                                        <jreNotFoundErr>No se encontro Java 8. Reinstale LALCEC o instale Java 8 (32 bits).</jreNotFoundErr>
+                                        <jreVersionErr>Esta aplicacion necesita Java 8 o superior.</jreVersionErr>
+                                        <launcherErr>No se pudo iniciar Java. Reinstale LALCEC.</launcherErr>
+                                    </messages>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

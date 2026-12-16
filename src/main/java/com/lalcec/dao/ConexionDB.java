@@ -1,6 +1,7 @@
 package com.lalcec.dao;
 
 import com.lalcec.util.Registro;
+import com.lalcec.util.Rutas;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -25,6 +26,8 @@ import java.util.logging.Logger;
  * desconectado) y abre nuevas cuando el servidor vuelve, sin reiniciar el programa.
  *
  * Configuración (prioridad): variables DB_URL/DB_USER/DB_PASSWORD → db.properties → valores por defecto.
+ * db.properties se busca en la carpeta de datos (ver Rutas: la carpeta actual en desarrollo, %APPDATA%\LALCEC
+ * con el instalador). Lo genera la pantalla de configuración (ConfiguracionDialog).
  * Opcional en db.properties: db.pool.max (conexiones máximas, por defecto 3).
  */
 public final class ConexionDB {
@@ -39,12 +42,27 @@ public final class ConexionDB {
     private HikariDataSource pool;
 
     private ConexionDB() {
-        try (InputStream in = new FileInputStream("db.properties")) {
+        leerArchivo();
+        Runtime.getRuntime().addShutdownHook(new Thread(this::cerrar, "cierre-pool"));
+    }
+
+    private void leerArchivo() {
+        props.clear();
+        try (InputStream in = new FileInputStream(Rutas.archivoConfig())) {
             props.load(in);
         } catch (IOException ignored) {
             // sin archivo: se usan variables de entorno / valores por defecto
         }
-        Runtime.getRuntime().addShutdownHook(new Thread(this::cerrar, "cierre-pool"));
+    }
+
+    /**
+     * Vuelve a leer db.properties (después de cambiar la conexión desde el menú). Cierra el pool actual;
+     * el próximo getConnection() abre uno nuevo con los datos nuevos.
+     */
+    public synchronized void recargarConfiguracion() {
+        cerrar();
+        leerArchivo();
+        LOG.info("Configuración de conexión recargada desde " + Rutas.archivoConfig().getAbsolutePath());
     }
 
     public static ConexionDB getInstance() { return INSTANCE; }
