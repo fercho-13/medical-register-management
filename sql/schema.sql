@@ -128,3 +128,106 @@ CREATE TABLE consultas_ginecologia (
 -- Datos de referencia
 INSERT INTO especialidades (nombre) VALUES
   ('Clínica General'), ('Ginecología'), ('Patología Cervical'), ('Mastología');
+
+-- =====================================================================
+-- DERMATOLOGÍA, NUTRICIÓN Y MEDICINA GENERAL (propuesta aprobada 2026-12-23)
+--
+-- Reglas del diseño:
+--  * Las consultas nuevas siguen el patrón de consultas_ginecologia: la fila general va en
+--    "consultas" y el detalle en una tabla hija con clave primaria compartida (1 a 1).
+--  * Los antecedentes van en tablas aparte, una sola fila por paciente (fk_paciente UNIQUE).
+--  * La edad NO se guarda: se calcula con personas.fecha_nacimiento y la fecha de la consulta.
+--  * El IMC NO se guarda: se calcula como peso / (talla en metros)^2.
+--  * Dermatología no tiene tabla de antecedentes propia.
+-- Nota: este bloque no tiene IF NOT EXISTS (igual que el resto del archivo); para una base
+-- que ya existe hay que aplicarlo una sola vez.
+-- =====================================================================
+
+-- Correo del paciente (lo pide la anamnesis alimentaria)
+ALTER TABLE personas ADD COLUMN email VARCHAR(100) NULL;
+
+-- ---------- Antecedentes (una fila por paciente) ----------
+
+-- Compartida por medicina general y nutrición
+CREATE TABLE antecedentes_generales (
+    id_antecedente_gen INT AUTO_INCREMENT PRIMARY KEY,
+    fk_paciente INT NOT NULL UNIQUE,
+    antecedentes_personales TEXT,
+    medicacion_habitual TEXT,
+    cirugias TEXT,
+    alergias TEXT,
+    tabaco VARCHAR(100),
+    alcohol VARCHAR(100),
+    otros_toxicos VARCHAR(255),
+    actividad_fisica VARCHAR(255),
+    vacunacion VARCHAR(255),
+    fam_diabetes TINYINT(1) DEFAULT 0,
+    fam_hipertension TINYINT(1) DEFAULT 0,
+    fam_acv TINYINT(1) DEFAULT 0,
+    fam_dislipidemia TINYINT(1) DEFAULT 0,
+    fam_cardiovascular TINYINT(1) DEFAULT 0,
+    fam_cancer TINYINT(1) DEFAULT 0,
+    antecedentes_familiares TEXT,
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ant_gen_paciente FOREIGN KEY (fk_paciente) REFERENCES pacientes(id_paciente) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Hábitos y contexto social (medicina general y nutrición)
+CREATE TABLE antecedentes_estilo_vida (
+    id_antecedente_estilo INT AUTO_INCREMENT PRIMARY KEY,
+    fk_paciente INT NOT NULL UNIQUE,
+    alimentacion TEXT,
+    sueno VARCHAR(255),
+    cepillado_dientes VARCHAR(100),
+    educacion VARCHAR(100),
+    ocupacion VARCHAR(100),
+    familiograma_vivienda TEXT,
+    vida_social VARCHAR(255),
+    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ant_estilo_paciente FOREIGN KEY (fk_paciente) REFERENCES pacientes(id_paciente) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------- Consultas (detalle 1 a 1 con "consultas") ----------
+
+-- Nombre, apellido y edad salen de personas; observaciones es consultas.observaciones.
+CREATE TABLE consultas_dermatologia (
+    id_consulta_derm INT PRIMARY KEY,
+    diagnostico TEXT,
+    tratamiento TEXT,
+    CONSTRAINT fk_derm_consulta FOREIGN KEY (id_consulta_derm) REFERENCES consultas(id_consulta) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Basada en la "Anamnesis alimentaria". Fecha y hora de ingreso = consultas.fecha_hora.
+CREATE TABLE consultas_nutricion (
+    id_consulta_nutri INT PRIMARY KEY,
+    peso_actual DECIMAL(5,2),
+    peso_habitual DECIMAL(5,2),
+    peso_ideal DECIMAL(5,2),
+    talla DECIMAL(4,1),
+    contorno_muneca DECIMAL(4,1),
+    sintomas_gastrointestinales TEXT,
+    recordatorio_24h TEXT,
+    diagnostico TEXT,
+    indicaciones TEXT,
+    CONSTRAINT fk_nutri_consulta FOREIGN KEY (id_consulta_nutri) REFERENCES consultas(id_consulta) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Basada en el examen físico general de la historia clínica de medicina general.
+CREATE TABLE consultas_medicina_general (
+    id_consulta_mg INT PRIMARY KEY,
+    peso DECIMAL(5,2),
+    talla DECIMAL(4,1),
+    ta_sistolica SMALLINT,
+    ta_diastolica SMALLINT,
+    piel_mucosas VARCHAR(255),
+    agudeza_visual VARCHAR(255),
+    denticion VARCHAR(255),
+    adenopatias VARCHAR(255),
+    torax VARCHAR(255),
+    respiratorio VARCHAR(255),
+    cardiovascular VARCHAR(255),
+    abdomen VARCHAR(255),
+    diagnostico TEXT,
+    tratamiento TEXT,
+    CONSTRAINT fk_mg_consulta FOREIGN KEY (id_consulta_mg) REFERENCES consultas(id_consulta) ON DELETE CASCADE
+) ENGINE=InnoDB;

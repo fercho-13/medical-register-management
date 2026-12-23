@@ -20,8 +20,13 @@ USE lalcec_db;
 -- sobre tablas referenciadas por otras.
 SET FOREIGN_KEY_CHECKS = 0;
 
+TRUNCATE TABLE consultas_medicina_general;
+TRUNCATE TABLE consultas_nutricion;
+TRUNCATE TABLE consultas_dermatologia;
 TRUNCATE TABLE consultas_ginecologia;
 TRUNCATE TABLE consultas;
+TRUNCATE TABLE antecedentes_estilo_vida;
+TRUNCATE TABLE antecedentes_generales;
 TRUNCATE TABLE antecedentes_ginecologicos;
 TRUNCATE TABLE medico_especialidad;
 TRUNCATE TABLE pacientes;
@@ -41,4 +46,9 @@ UNION ALL SELECT 'medico_especialidad', COUNT(*) FROM medico_especialidad
 UNION ALL SELECT 'pacientes', COUNT(*) FROM pacientes
 UNION ALL SELECT 'antecedentes_ginecologicos', COUNT(*) FROM antecedentes_ginecologicos
 UNION ALL SELECT 'consultas', COUNT(*) FROM consultas
-UNION ALL SELECT 'consultas_ginecologia', COUNT(*) FROM consultas_ginecologia;
+UNION ALL SELECT 'consultas_ginecologia', COUNT(*) FROM consultas_ginecologia
+UNION ALL SELECT 'antecedentes_generales', COUNT(*) FROM antecedentes_generales
+UNION ALL SELECT 'antecedentes_estilo_vida', COUNT(*) FROM antecedentes_estilo_vida
+UNION ALL SELECT 'consultas_dermatologia', COUNT(*) FROM consultas_dermatologia
+UNION ALL SELECT 'consultas_nutricion', COUNT(*) FROM consultas_nutricion
+UNION ALL SELECT 'consultas_medicina_general', COUNT(*) FROM consultas_medicina_general;
