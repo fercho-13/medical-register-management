@@ -1,0 +1,63 @@
+# Genera el instalador de Windows (LALCEC-Setup-<versión>.exe) sin necesidad de VS Code ni git en la PC.
+# Se ejecuta solo al subir cambios a main o a ramas claude/instalador-*, o a mano desde la pestaña Actions
+# (botón "Run workflow"). El .exe queda para descargar en la sección "Artifacts" de la ejecución.
+name: Instalador Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/instalador-*']
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Se compila con un JDK moderno pero con --release 8: el bytecode y las APIs son de Java 8.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Compilar jar y LALCEC.exe (Launch4j)
+        run: mvn -B -P instalador package "-Dmaven.compiler.release=8"
+
+      - name: Descargar Java 8 JRE de 32 bits (Temurin)
+        shell: pwsh
+        run: |
+          $url = "https://api.adoptium.net/v3/binary/latest/8/ga/windows/x86/jre/hotspot/normal/eclipse"
+          Invoke-WebRequest -Uri $url -OutFile jre.zip
+          Expand-Archive jre.zip -DestinationPath jre-tmp
+          New-Item -ItemType Directory -Force instalador/dist | Out-Null
+          $carpeta = Get-ChildItem jre-tmp -Directory | Select-Object -First 1
+          Move-Item $carpeta.FullName instalador/dist/jre
+          & instalador/dist/jre/bin/java.exe -version
+
+      - name: Preparar archivos
+        shell: pwsh
+        run: |
+          Copy-Item target/LALCEC.exe instalador/dist/
+          New-Item -ItemType Directory -Force instalador/dist/sql | Out-Null
+          Copy-Item sql/*.sql instalador/dist/sql/
+
+      - name: Compilar instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = (Get-ChildItem "${env:ProgramFiles(x86)}","$env:ProgramFiles" -Filter ISCC.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = (Get-ChildItem "${env:ProgramFiles(x86)}","$env:ProgramFiles" -Filter ISCC.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          }
+          $version = (mvn -q -B help:evaluate "-Dexpression=project.version" -DforceStdout)
+          Write-Host "Usando $iscc, versión $version"
+          & $iscc "/DAppVersion=$version" instalador/lalcec.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LALCEC-Setup
+          path: instalador/salida/*.exe
+          retention-days: 30

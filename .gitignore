@@ -41,3 +41,7 @@ db.properties
 
 ### Logs de la aplicación ###
 logs/
+
+### Instalador (archivos generados) ###
+instalador/dist/
+instalador/salida/

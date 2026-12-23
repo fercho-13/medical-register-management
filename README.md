@@ -10,14 +10,22 @@ Java 8 + Swing + MySQL 5.7 (JDBC, Connector/J 5.1.49), arquitectura cliente-serv
 - `com.lalcec.model` – POJOs (`Persona`, `Paciente`, `Consulta`, `ConsultaGinecologia`, ...).
 - `com.lalcec.dao` – `ConexionDB` (pool de conexiones HikariCP), `Transaccion` (commit/rollback), `PacienteDAO`, `ConsultaDAO` (transacción con clave primaria compartida), `MaestrosDAO`.
 - `com.lalcec.controller.Async` – ejecuta las consultas a la BD en `SwingWorker` y muestra los errores de forma comprensible.
-- `com.lalcec.util` – `MensajesError` (traduce errores técnicos), `Registro` (archivo de log), `Version`.
-- `com.lalcec.view` – ventanas Swing: búsqueda, alta/edición de pacientes, historia clínica y nueva consulta.
+- `com.lalcec.util` – `MensajesError` (traduce errores técnicos), `Registro` (archivo de log), `Rutas` (carpeta de datos), `Version`.
+- `com.lalcec.config` – `ConfiguracionConexion` (lee/escribe `db.properties`) y `VerificadorConexion` (prueba la conexión).
+- `com.lalcec.view` – ventanas Swing: búsqueda, alta/edición de pacientes, historia clínica, nueva consulta y configuración (servidor/cliente).
+- `instalador/` – script de Inno Setup y guía; `.github/workflows/instalador.yml` genera el instalador en GitHub.
 
 ## Puesta en marcha
 1. En el servidor: ejecutar `sql/schema.sql` (y, para pruebas, `sql/datos_equipo_medico.sql`) y crear un usuario de BD para la app.
    Los DNI del equipo médico son provisorios (`PEND-<matrícula>`): reemplazarlos por los reales (ver el encabezado del script).
-2. Copiar `db.properties.example` a `db.properties` junto al jar (o definir `DB_URL`, `DB_USER`, `DB_PASSWORD`).
-3. Compilar y ejecutar:
+2. **Con instalador (recomendado para las PC de LALCEC):** descargar `LALCEC-Setup` desde la pestaña *Actions* de
+   GitHub e instalarlo. Al abrirlo por primera vez pregunta si la PC es **servidor** o **cliente** y guarda la
+   conexión en `%APPDATA%\LALCEC\db.properties`. Ver [instalador/LEEME.md](instalador/LEEME.md).
+3. **Desde el código (desarrollo):** si hay un `db.properties` en la carpeta desde donde se ejecuta, se usa ese
+   (igual que antes). Si no, se abre la misma pantalla de configuración y el archivo se guarda en
+   `%APPDATA%\LALCEC` (Windows) o `~/.lalcec` (Linux). También se pueden definir `DB_URL`, `DB_USER`, `DB_PASSWORD`.
+   Claves de `db.properties`: `db.url`, `db.user`, `db.password` (la pantalla agrega `app.modo`, `db.host`,
+   `db.puerto`, `db.base`). Compilar y ejecutar:
 
 ```bash
 mvn package

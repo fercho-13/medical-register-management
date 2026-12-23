@@ -1,6 +1,8 @@
 package com.lalcec;
 
+import com.lalcec.config.ConfiguracionConexion;
 import com.lalcec.util.Registro;
+import com.lalcec.view.ConfiguracionDialog;
 import com.lalcec.view.MainFrame;
 
 import javax.swing.*;
@@ -17,6 +19,22 @@ public class Main {
         } catch (Exception ignored) {
             // se mantiene el look and feel por defecto
         }
-        SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
+        // Primer arranque (no hay db.properties) o acceso directo "Configurar conexión" (argumento --configurar):
+        // se pregunta si esta PC es servidor o cliente antes de abrir la ventana principal.
+        boolean pedirConfig = ConfiguracionConexion.faltaConfigurar();
+        for (String a : args) if ("--configurar".equalsIgnoreCase(a)) pedirConfig = true;
+        final boolean primerArranque = ConfiguracionConexion.faltaConfigurar();
+        final boolean configurar = pedirConfig;
+        SwingUtilities.invokeLater(() -> {
+            if (configurar) {
+                ConfiguracionDialog d = new ConfiguracionDialog(null, primerArranque);
+                d.setVisible(true);
+                if (primerArranque && !d.isGuardado()) {
+                    System.exit(0);   // sin configuración no tiene sentido abrir la ventana principal
+                    return;
+                }
+            }
+            new MainFrame().setVisible(true);
+        });
     }
 }
